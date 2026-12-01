@@ -84,16 +84,13 @@ def iniciar_sesion():
     user = session.query(Usuario).filter(Usuario.email == email).first()
     
     if user:
-        # Convertimos el dato de la BD (que es binario) a texto
         pass_bd = user.password.decode('utf-8') if isinstance(user.password, bytes) else user.password
         
-        # Verificamos si la contraseña coincide
         if check_password_hash(pass_bd, password):
-            print(Fore.GREEN + f"\n¡Bienvenido/a, {user.nombres} {user.apellidos}!")
+            print(Fore.GREEN + f"\n¡Credenciales correctas! Bienvenido/a, {user.nombres}.")
             session.close()
-            return True
+            return user # <--- AHORA DEVOLVEMOS EL USUARIO, NO UN "TRUE"
             
-    # Si el usuario no existe o la contraseña es incorrecta
     print(Fore.RED + "\nError: Correo o contraseña incorrectos.")
     session.close()
-    return False
+    return None
