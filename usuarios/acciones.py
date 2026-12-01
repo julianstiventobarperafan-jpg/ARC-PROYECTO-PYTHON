@@ -21,7 +21,7 @@ def registrar_usuario():
     email = input("Correo Electrónico: ")
     password = getpass.getpass("Contraseña (no se verá mientras escribe): ")
     
-    # --- NUEVO: SELECCIÓN DE ROL, CENTRO Y REGIONAL ---
+    # --- SELECCIÓN DE ROL, CENTRO Y REGIONAL ---
     print(Fore.YELLOW + "\n--- SELECCIÓN DE PERFIL ---")
     print("Seleccione su Rol:")
     print("1. Administrador")
@@ -83,11 +83,17 @@ def iniciar_sesion():
     
     user = session.query(Usuario).filter(Usuario.email == email).first()
     
-    if user and check_password_hash(user.password, password):
-        print(Fore.GREEN + f"\n¡Bienvenido/a, {user.nombres} {user.apellidos}!")
-        session.close()
-        return True
-    else:
-        print(Fore.RED + "\nError: Correo o contraseña incorrectos.")
-        session.close()
-        return False
+    if user:
+        # Convertimos el dato de la BD (que es binario) a texto
+        pass_bd = user.password.decode('utf-8') if isinstance(user.password, bytes) else user.password
+        
+        # Verificamos si la contraseña coincide
+        if check_password_hash(pass_bd, password):
+            print(Fore.GREEN + f"\n¡Bienvenido/a, {user.nombres} {user.apellidos}!")
+            session.close()
+            return True
+            
+    # Si el usuario no existe o la contraseña es incorrecta
+    print(Fore.RED + "\nError: Correo o contraseña incorrectos.")
+    session.close()
+    return False
