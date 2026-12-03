@@ -12,9 +12,9 @@ def menu_general(usuario):
     """Este menú es para Administradores (1) y Evaluadores (3)"""
     while True:
         limpiar_pantalla()
-        print(Fore.CYAN + Style.BRIGHT + "====================================")
-        print(Fore.CYAN + Style.BRIGHT + f"  SISTEMA AERC - USUARIO ESTÁNDAR   ")
-        print(Fore.CYAN + Style.BRIGHT + "====================================\n")
+        print( "====================================")
+        print( f"  SISTEMA AERC - USUARIO ESTÁNDAR   ")
+        print( "====================================\n")
         print(f"Bienvenido/a, {usuario.nombres}.\n")
         print(f"Tu rol en el sistema es: {usuario.idRol_FK} (1=Admin, 3=Evaluador)")
         
@@ -43,9 +43,9 @@ def menu_usuario(usuario):
 def menu_principal():
     while True:
         limpiar_pantalla()
-        print(Fore.CYAN + Style.BRIGHT + "====================================")
-        print(Fore.CYAN + Style.BRIGHT + "  SISTEMA AERC (MODO TERMINAL)      ")
-        print(Fore.CYAN + Style.BRIGHT + "====================================\n")
+        print( "====================================")
+        print( "  SISTEMA AERC (MODO TERMINAL)      ")
+        print( "====================================\n")
         print("1. Iniciar Sesión")
         print("2. Registrarse")
         print("3. Salir")

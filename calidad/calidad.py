@@ -68,7 +68,6 @@ def agregar_registro(session):
     limpiar_pantalla()
     print(Fore.CYAN + "\n=== AGREGAR NUEVO REGISTRO CALIFICADO ===\n")
     
-    # CORREGIDO: Usamos idPrograma y nombrePrograma
     programas = session.execute(text("SELECT idPrograma, nombrePrograma FROM programas")).fetchall()
     if not programas:
         print(Fore.RED + "No hay programas. Cree uno primero.")
@@ -80,60 +79,33 @@ def agregar_registro(session):
         
     id_prog = input("\nIngrese el ID del programa: ")
     codigo = input("Ingrese el código del registro (Ej: RC-2024-001): ")
-    nombre_reg = input("Ingrese el nombre del registro: ")
     fecha_ini = input("Ingrese fecha de inicio (AAAA-MM-DD): ")
     fecha_fin = input("Ingrese fecha de fin (AAAA-MM-DD): ")
     
     try:
-        query = text("""
-            INSERT INTO registro_calificado (codigoRegistro, nombreRegistro, fechaInicio, fechaFin, idPrograma_FK)
-            VALUES (:codigo, :nombre, :f_ini, :f_fin, :id_prog)
-        """)
-        session.execute(query, {
-            "codigo": codigo, 
-            "nombre": nombre_reg, 
-            "f_ini": fecha_ini, 
-            "f_fin": fecha_fin, 
-            "id_prog": id_prog
-        })
-        session.commit()
-        print(Fore.GREEN + "\n¡Registro Calificado agregado exitosamente!")
+        # Validamos si el código ya existe
+        check_codigo = session.execute(text(f"SELECT codigoRegistro FROM registro_calificado WHERE codigoRegistro = '{codigo}'")).fetchone()
+        if check_codigo:
+            print(Fore.RED + f"\nError: El código '{codigo}' ya está registrado. Intente con otro.")
+        else:
+            # Eliminamos nombreRegistro de la consulta INSERT
+            query = text("""
+                INSERT INTO registro_calificado (codigoRegistro, fechaInicio, fechaFin, idPrograma_FK)
+                VALUES (:codigo, :f_ini, :f_fin, :id_prog)
+            """)
+            session.execute(query, {
+                "codigo": codigo, 
+                "f_ini": fecha_ini, 
+                "f_fin": fecha_fin, 
+                "id_prog": id_prog
+            })
+            session.commit()
+            print(Fore.GREEN + "\n¡Registro Calificado agregado exitosamente!")
     except Exception as e:
         session.rollback()
         print(Fore.RED + f"\nError al guardar en la base de datos: {e}")
     
     input("\nPresiona Enter para volver...")
-
-# --- ACCIÓN 3: CONSULTAR REGISTRO Y CREAR AUTOEVALUACIÓN ---
-def consultar_registro(session):
-    limpiar_pantalla()
-    print(Fore.CYAN + "\n=== CONSULTAR REGISTRO CALIFICADO ===\n")
-    
-    # CORREGIDO: Usamos idPrograma y nombrePrograma en el JOIN
-    query = text("""
-        SELECT p.idPrograma, p.nombrePrograma, r.idRegistro, r.codigoRegistro, r.fechaInicio, r.fechaFin
-        FROM programas p
-        LEFT JOIN registro_calificado r ON p.idPrograma = r.idPrograma_FK
-    """)
-    resultados = session.execute(query).fetchall()
-    
-    if not resultados:
-        print(Fore.RED + "No hay programas registrados.")
-        input("\nPresiona Enter para volver...")
-        return
-        
-    for r in resultados:
-        print(f"Programa: {r[1]} (ID: {r[0]})")
-        if r[2]:
-            print(f"  -> RC: {r[3]} | Inicio: {r[4]} | Fin: {r[5]}")
-        else:
-            print("  -> Sin Registro Calificado asignado.")
-        print("-" * 40)
-        
-    id_prog = input("\nIngrese el ID del programa para Crear Autoevaluación (o 0 para volver): ")
-    if id_prog == '0': return
-    
-    crear_autoevaluacion(session, id_prog)
 
 def crear_autoevaluacion(session, id_programa):
     limpiar_pantalla()
@@ -207,9 +179,9 @@ def menu_calidad(usuario):
     session = SessionLocal()
     while True:
         limpiar_pantalla()
-        print(Fore.MAGENTA + Style.BRIGHT + "====================================")
-        print(Fore.MAGENTA + Style.BRIGHT + "   PANEL DE ASEGURAMIENTO DE CALIDAD ")
-        print(Fore.MAGENTA + Style.BRIGHT + "====================================\n")
+        print("====================================")
+        print("   PANEL DE ASEGURAMIENTO DE CALIDAD ")
+        print("====================================\n")
         print(f"Bienvenido/a, {usuario.nombres}.\n")
         
         print("Acciones de aseguramiento de la calidad:")
