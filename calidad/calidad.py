@@ -1,7 +1,7 @@
 import os
 from colorama import Fore, Style
 from sqlalchemy import text
-from datetime import date
+from datetime import date, datetime
 from usuarios.conexion import SessionLocal
 
 # Función para limpiar la pantalla de la consola (Windows usa 'cls', Mac/Linux 'clear')
