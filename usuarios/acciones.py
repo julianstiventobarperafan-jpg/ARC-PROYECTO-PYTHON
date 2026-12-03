@@ -19,33 +19,23 @@ def registrar_usuario():
 
     identificacion = input("Número de Identificación: ")
     email = input("Correo Electrónico: ")
-    password = getpass.getpass("Contraseña (no se verá mientras escribe): ")
+    password = getpass.getpass("Contraseña: ")
     
-    # --- SELECCIÓN DE ROL, CENTRO Y REGIONAL ---
     print(Fore.YELLOW + "\n--- SELECCIÓN DE PERFIL ---")
-    print("Seleccione su Rol:")
-    print("1. Administrador")
-    print("2. Aseguramiento de la Calidad")
-    print("3. Evaluador")
+    print("Seleccione su Rol (1. Admin, 2. Aseg, 3. Evaluador): ")
     rol = input("Opción (1-3): ")
     
-    print("\nSeleccione su Centro de Formación:")
-    print("1. Centro Agropecuario")
-    print("2. Centro de Industria y Comercio")
-    print("3. CTPI")
+    print("Seleccione su Centro (1. Agropecuario, 2. Comercio, 3. CTPI): ")
     centro = input("Opción (1-3): ")
     
-    print("\nSeleccione su Regional:")
-    print("1. REGIONAL CAUCA")
+    print("Seleccione su Regional (1. Cauca): ")
     regional = input("Opción (1): ")
     
-    # Validar que haya elegido opciones válidas
     if rol not in ['1', '2', '3'] or centro not in ['1', '2', '3'] or regional != '1':
         print(Fore.RED + "\nError: Selección no válida.")
         session.close()
         return
 
-    # Verificar si ya existe
     existe = session.query(Usuario).filter((Usuario.email == email) | (Usuario.identificacion == identificacion)).first()
     if existe:
         print(Fore.RED + "\nError: El correo o la identificación ya están registrados.")
@@ -55,15 +45,9 @@ def registrar_usuario():
     try:
         hash_pass = generate_password_hash(password)
         nuevo_user = Usuario(
-            nombres=nombres, 
-            apellidos=apellidos, 
-            tipoDocumento=tipo_doc, 
-            identificacion=identificacion, 
-            email=email, 
-            password=hash_pass,
-            idRol_FK=int(rol),
-            idCentro_FK=int(centro),
-            idRegional_FK=int(regional)
+            nombres=nombres, apellidos=apellidos, tipoDocumento=tipo_doc, 
+            identificacion=identificacion, email=email, password=hash_pass,
+            idRol_FK=int(rol), idCentro_FK=int(centro), idRegional_FK=int(regional)
         )
         session.add(nuevo_user)
         session.commit()
@@ -79,17 +63,16 @@ def iniciar_sesion():
     print(Fore.CYAN + "\n=== INICIAR SESIÓN ===\n")
     
     email = input("Correo Electrónico: ")
-    password = getpass.getpass("Contraseña (no se verá mientras escribe): ")
+    password = getpass.getpass("Contraseña: ")
     
     user = session.query(Usuario).filter(Usuario.email == email).first()
     
     if user:
         pass_bd = user.password.decode('utf-8') if isinstance(user.password, bytes) else user.password
-        
         if check_password_hash(pass_bd, password):
-            print(Fore.GREEN + f"\n¡Credenciales correctas! Bienvenido/a, {user.nombres}.")
+            print(Fore.GREEN + f"\n¡Bienvenido/a, {user.nombres} {user.apellidos}!")
             session.close()
-            return user # <--- AHORA DEVOLVEMOS EL USUARIO, NO UN "TRUE"
+            return user
             
     print(Fore.RED + "\nError: Correo o contraseña incorrectos.")
     session.close()
