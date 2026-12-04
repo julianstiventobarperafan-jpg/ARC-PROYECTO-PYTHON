@@ -1,4 +1,3 @@
-import getpass
 from colorama import Fore
 from werkzeug.security import generate_password_hash, check_password_hash
 from usuarios.conexion import SessionLocal
@@ -19,7 +18,7 @@ def registrar_usuario():
 
     identificacion = input("Número de Identificación: ")
     email = input("Correo Electrónico: ")
-    password = getpass.getpass("Contraseña: ")
+    password = input("Contraseña: ")
     
     print(Fore.YELLOW + "\n--- SELECCIÓN DE PERFIL ---")
     print("Seleccione su Rol (1. Admin, 2. Aseg, 3. Evaluador): ")
@@ -63,7 +62,7 @@ def iniciar_sesion():
     print(Fore.CYAN + "\n=== INICIAR SESIÓN ===\n")
     
     email = input("Correo Electrónico: ")
-    password = getpass.getpass("Contraseña: ")
+    password = input("Contraseña: ")
     
     user = session.query(Usuario).filter(Usuario.email == email).first()
     
