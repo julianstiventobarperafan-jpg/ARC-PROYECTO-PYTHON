@@ -157,44 +157,15 @@ def agregar_autoevaluacion(session):
         print(Fore.RED + f"\nError al crear la autoevaluación: {e}")
         
     input("\nPresiona Enter para volver...")
-
-# --- ACCIÓN 4: ELIMINAR PROGRAMA ---
-def eliminar_programa(session):
-    limpiar_pantalla()
-    print(Fore.CYAN + "\n=== ELIMINAR PROGRAMA ===\n")
     
-    programas = session.execute(text("SELECT idPrograma, nombrePrograma FROM programas")).fetchall()
-    if not programas:
-        print(Fore.RED + "No hay programas para eliminar.")
-        input("\nPresiona Enter para volver...")
-        return
-
-    for p in programas:
-        print(f"[{p[0]}] - {p[1]}")
-        
-    id_prog = input("\nIngrese el ID del programa a eliminar (o 0 para cancelar): ")
-    if id_prog == '0': return
-    
-    confirmacion = input(Fore.RED + f"¿Seguro de eliminar el programa {id_prog}? (s/n): ")
-    if confirmacion.lower() == 's':
-        try:
-            session.execute(text(f"DELETE FROM programas WHERE idPrograma = {id_prog}"))
-            session.commit()
-            print(Fore.GREEN + "\nPrograma eliminado exitosamente.")
-        except Exception as e:
-            session.rollback()
-            print(Fore.RED + f"\nNo se pudo eliminar: {e}")
-    
-    input("\nPresiona Enter para volver...")
-
 # --- MENÚ PRINCIPAL DE CALIDAD ---
 def menu_calidad(usuario):
     session = SessionLocal()
     while True:
         limpiar_pantalla()
-        print(Fore.MAGENTA + Style.BRIGHT + "====================================")
-        print(Fore.MAGENTA + Style.BRIGHT + "   PANEL DE ASEGURAMIENTO DE CALIDAD ")
-        print(Fore.MAGENTA + Style.BRIGHT + "====================================\n")
+        print("====================================")
+        print("   PANEL DE ASEGURAMIENTO DE CALIDAD ")
+        print("====================================\n")
         print(f"Bienvenido/a, {usuario.nombres}.\n")
         
         print("Acciones de aseguramiento de la calidad:")
