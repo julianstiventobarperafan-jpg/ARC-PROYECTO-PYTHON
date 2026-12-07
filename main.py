@@ -2,7 +2,8 @@ import os
 from config import conexion
 from usuarios.acciones import registrar_usuario, iniciar_sesion, C
 from calidad.calidad import menu_calidad
-from evaluador.evaluador import menu_evaluador # <-- IMPORTANTE: Nueva importación
+from evaluador.evaluador import menu_evaluador 
+from aseguramientoDG.DG import menu_direccion_general
 
 def limpiar():
     os.system('cls' if os.name == 'nt' else 'clear')
@@ -41,10 +42,14 @@ def main():
                     
                 elif rol_id == 2: 
                     menu_calidad(database, usuario)
+                
+                # --- AQUÍ ESTÁ LA NUEVA VALIDACIÓN ---
+                elif rol_id == 23: 
+                    menu_direccion_general(database, usuario)
                     
                 else: 
-                    # Roles 3 en adelante (Instructor, Aprendiz, Egresado, etc.)
-                    menu_evaluador(database, usuario) # <-- LLAMADA AL MENÚ
+                    # Roles 3 al 22 (Instructor, Aprendiz, Egresado, etc.)
+                    menu_evaluador(database, usuario)
             else:
                 input("\nPresiona Enter para reintentar...")
                 
