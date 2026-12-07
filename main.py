@@ -1,71 +1,52 @@
 import os
-from colorama import init, Fore, Style
-from usuarios.acciones import registrar_usuario, iniciar_sesion
-from calidad.calidad import menu_calidad 
+from config import conexion
+from usuarios.acciones import registrar_usuario, iniciar_sesion, C
+from calidad.calidad import menu_calidad
 
-init(autoreset=True)
-
-def limpiar_pantalla():
+def limpiar():
     os.system('cls' if os.name == 'nt' else 'clear')
 
-def menu_general(usuario):
-    """Este menú es para Administradores (1) y Evaluadores (3)"""
-    while True:
-        limpiar_pantalla()
-        print( "====================================")
-        print( f"  SISTEMA AERC - USUARIO ESTÁNDAR   ")
-        print( "====================================\n")
-        print(f"Bienvenido/a, {usuario.nombres}.\n")
-        print(f"Tu rol en el sistema es: {usuario.idRol_FK} (1=Admin, 3=Evaluador)")
-        
-        print("\n1. Cerrar Sesión")
-        
-        opcion = input("\nSelecciona una opción (1): ")
-        
-        if opcion == '1':
-            print(Fore.GREEN + "\nCerrando sesión...")
-            input("Presiona Enter para volver al inicio...")
-            break
-        else:
-            print(Fore.RED + "Opción no válida.")
-            input("Presiona Enter para intentar de nuevo...")
+def main():
+    connect = conexion.conectar()
+    database = connect[0]
 
-def menu_usuario(usuario):
-    # --- AQUÍ ESTÁ LA MAGIA DE LOS ROLES ---
-    
-    if usuario.idRol_FK == 2:
-        # Si es Aseguramiento de Calidad, va al menú que creamos en la carpeta calidad
-        menu_calidad(usuario)
-    else:
-        # Si es cualquier otro rol (Admin o Evaluador), va al menú general
-        menu_general(usuario)
+    if not database:
+        print(C.RED + "No se pudo conectar a la base de datos." + C.RESET)
+        return
 
-def menu_principal():
     while True:
-        limpiar_pantalla()
-        print( "====================================")
-        print( "  SISTEMA AERC (MODO TERMINAL)      ")
-        print( "====================================\n")
-        print("1. Iniciar Sesión")
-        print("2. Registrarse")
+        limpiar()
+        print(C.CYAN + C.BOLD + "====================================" + C.RESET)
+        print(C.CYAN + C.BOLD + "  SISTEMA AERC - REGISTRO CALIFICADO " + C.RESET)
+        print(C.CYAN + C.BOLD + "====================================\n" + C.RESET)
+        print("1. Registrarse")
+        print("2. Iniciar Sesión")
         print("3. Salir")
         
-        opcion = input("\nSelecciona una opción (1-3): ")
-        
+        opcion = input("\nSelecciona una opción: ").strip()
+
         if opcion == '1':
-            usuario_logueado = iniciar_sesion()
-            if usuario_logueado:
-                input("\nPresiona Enter para entrar a tu panel...")
-                menu_usuario(usuario_logueado) # <--- Se llama a la función que separa por roles
+            registrar_usuario(database)
+            input("\nPresiona Enter para continuar...")
+            
         elif opcion == '2':
-            registrar_usuario()
-            input("\nPresiona Enter para volver al menú...")
+            usuario = iniciar_sesion(database)
+            if usuario:
+                # --- AQUÍ ESTÁ EL CAMBIO: AHORA ES EL ROL 2 ---
+                if int(usuario['id_rol']) == 2: 
+                    menu_calidad(database, usuario)
+                else:
+                    print(C.YELLOW + f"\n--> Cargando menú de {usuario['nombreRol']}..." + C.RESET)
+                    input("Presiona Enter para volver...")
+            else:
+                input("\nPresiona Enter para reintentar...")
+                
         elif opcion == '3':
             print("Saliendo del sistema...")
             break
         else:
-            print(Fore.RED + "Opción no válida.")
-            input("Presiona Enter para intentar de nuevo...")
+            print(C.RED + "Opción no válida." + C.RESET)
+            input("Presiona Enter...")
 
-if __name__ == '__main__':
-    menu_principal()
+if __name__ == "__main__":
+    main()

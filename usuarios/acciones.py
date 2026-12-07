@@ -1,78 +1,107 @@
-from colorama import Fore
-from werkzeug.security import generate_password_hash, check_password_hash
-from usuarios.conexion import SessionLocal
+import os
 from usuarios.usuario import Usuario
 
-def registrar_usuario():
-    session = SessionLocal()
-    print(Fore.CYAN + "\n=== REGISTRO DE NUEVO USUARIO ===\n")
+class C:
+    CYAN = '\033[96m'
+    GREEN = '\033[92m'
+    RED = '\033[91m'
+    YELLOW = '\033[93m'
+    RESET = '\033[0m'
+    BOLD = '\033[1m'
+
+def pedir_texto(mensaje):
+    while True:
+        valor = input(mensaje).strip()
+        if valor: return valor
+        print(C.RED + "Este campo no puede estar vacío." + C.RESET)
+
+def registrar_usuario(db):
+    print(C.CYAN + "\n=== REGISTRO DE NUEVO USUARIO ===" + C.RESET)
+    u = Usuario(db)
     
-    nombres = input("Nombres: ")
-    apellidos = input("Apellidos: ")
-    tipo_doc = input("Tipo de Documento (CC/TI): ").upper()
+    nombres = pedir_texto("Nombres: ")
+    apellidos = pedir_texto("Apellidos: ")
+    email = pedir_texto("Correo Electrónico: ")
     
-    if tipo_doc not in ['CC', 'TI']:
-        print(Fore.RED + "Error: Tipo de documento no válido. Debe ser CC o TI.")
-        session.close()
+    if u.existe(email):
+        print(C.RED + "Error: El correo ya está registrado." + C.RESET)
         return
 
-    identificacion = input("Número de Identificación: ")
-    email = input("Correo Electrónico: ")
-    password = input("Contraseña: ")
-    
-    print(Fore.YELLOW + "\n--- SELECCIÓN DE PERFIL ---")
-    print("Seleccione su Rol (1. Admin, 2. Aseg, 3. Evaluador): ")
-    rol = input("Opción (1-3): ")
-    
-    print("Seleccione su Centro (1. Agropecuario, 2. Comercio, 3. CTPI): ")
-    centro = input("Opción (1-3): ")
-    
-    print("Seleccione su Regional (1. Cauca): ")
-    regional = input("Opción (1): ")
-    
-    if rol not in ['1', '2', '3'] or centro not in ['1', '2', '3'] or regional != '1':
-        print(Fore.RED + "\nError: Selección no válida.")
-        session.close()
-        return
+    password = pedir_texto("Contraseña: ")
+    tipo_doc = pedir_texto("Tipo de Documento (CC/TI): ").upper()
+    num_doc = pedir_texto("Número de Documento: ")
 
-    existe = session.query(Usuario).filter((Usuario.email == email) | (Usuario.identificacion == identificacion)).first()
-    if existe:
-        print(Fore.RED + "\nError: El correo o la identificación ya están registrados.")
-        session.close()
-        return
+    cursor = db.cursor(dictionary=True)
+    
+    # --- 1. SELECCIONAR REGIONAL ---
+    cursor.execute("SELECT idRegional, nombreRegional FROM regional")
+    regionales = cursor.fetchall()
+    
+    print(C.YELLOW + "\n--- SELECCIONE REGIONAL ---" + C.RESET)
+    for r in regionales:
+        print(f"{r['idRegional']}. {r['nombreRegional']}")
     
     try:
-        hash_pass = generate_password_hash(password)
-        nuevo_user = Usuario(
-            nombres=nombres, apellidos=apellidos, tipoDocumento=tipo_doc, 
-            identificacion=identificacion, email=email, password=hash_pass,
-            idRol_FK=int(rol), idCentro_FK=int(centro), idRegional_FK=int(regional)
-        )
-        session.add(nuevo_user)
-        session.commit()
-        print(Fore.GREEN + "\n¡Usuario registrado exitosamente!")
-    except Exception as e:
-        session.rollback()
-        print(Fore.RED + f"\nError al registrar: {e}")
-    finally:
-        session.close()
+        id_reg = int(pedir_texto("Opción: "))
+    except ValueError:
+        print(C.RED + "Opción inválida." + C.RESET); return
 
-def iniciar_sesion():
-    session = SessionLocal()
-    print(Fore.CYAN + "\n=== INICIAR SESIÓN ===\n")
+    # --- 2. FILTRAR CENTROS POR REGIONAL ---
+    cursor.execute("SELECT idCentro, nombreCentro FROM centros WHERE idRegional_FK = %s", (id_reg,))
+    centros = cursor.fetchall()
+
+    print(C.YELLOW + "\n--- SELECCIONE CENTRO ---" + C.RESET)
+    for c in centros:
+        print(f"{c['idCentro']}. {c['nombreCentro']}")
     
-    email = input("Correo Electrónico: ")
-    password = input("Contraseña: ")
+    try:
+        id_centro = int(pedir_texto("Opción: "))
+    except ValueError:
+        print(C.RED + "Opción inválida." + C.RESET); return
+
+    # --- 3. SELECCIONAR ROL (¡CORREGIDA LA INDENTACIÓN!) ---
+    cursor.execute("SELECT idRol as id, nombreRol as nombre FROM rol")
+    roles = cursor.fetchall()
+
+    print(C.YELLOW + "\n--- SELECCIONE ROL ---" + C.RESET)
+    for r in roles:
+        print(f"{r['id']}. {r['nombre']}")
+        
+    try:
+        id_rol = int(pedir_texto("Opción: "))
+    except ValueError:
+        print(C.RED + "Opción inválida." + C.RESET); return
+
+    # 4. Validación de correo
+    if id_rol in [1, 10] and not email.endswith('@sena.edu.co'):
+        print(C.RED + "\nError: Los roles administrativos exigen correo @sena.edu.co" + C.RESET)
+        return
+
+    # 5. Guardar en la Base de Datos
+    if u.registrar(nombres, apellidos, email, password, tipo_doc, num_doc, id_reg, id_centro, id_rol):
+        print(C.GREEN + "\n¡Usuario registrado exitosamente!" + C.RESET)
+    else:
+        print(C.RED + "\nError al guardar el usuario." + C.RESET)
+
+def iniciar_sesion(db):
+    print(C.CYAN + "\n=== INICIAR SESIÓN ===" + C.RESET)
+    u = Usuario(db)
     
-    user = session.query(Usuario).filter(Usuario.email == email).first()
+    email = pedir_texto("Correo Electrónico: ")
+    password = pedir_texto("Contraseña: ")
+
+    datos_usuario = u.identificar(email, password)
     
-    if user:
-        pass_bd = user.password.decode('utf-8') if isinstance(user.password, bytes) else user.password
-        if check_password_hash(pass_bd, password):
-            print(Fore.GREEN + f"\n¡Bienvenido/a, {user.nombres} {user.apellidos}!")
-            session.close()
-            return user
-            
-    print(Fore.RED + "\nError: Correo o contraseña incorrectos.")
-    session.close()
-    return None
+    if datos_usuario:
+        # FORZAMOS EL ID DEL ROL A ENTERO PARA EVITAR ERRORES
+        datos_usuario['id_rol'] = int(datos_usuario['id_rol'])
+        print(C.GREEN + f"\n¡Bienvenido/a, {datos_usuario['nombres']}!" + C.RESET)
+        return datos_usuario 
+    else:
+        print(C.RED + "\nError: Correo o contraseña incorrectos." + C.RESET)
+        return None
+
+    if datos_usuario:
+        datos_usuario['id_rol'] = int(datos_usuario['id_rol']) # Forzar entero
+        print(C.GREEN + f"\n¡Bienvenido/a, {datos_usuario['nombres']}!" + C.RESET)
+        return datos_usuario

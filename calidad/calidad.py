@@ -1,5 +1,6 @@
 import os
 from calidad.registros import agregar_registro_calificado, consultar_registros
+from calidad.autoevaluaciones import crear_autoevaluacion # <-- Importamos
 
 class C:
     CYAN = '\033[96m'
@@ -24,31 +25,29 @@ def menu_calidad(db, usuario):
         
         print("1. Agregar Registro Calificado a un Programa")
         print("2. Consultar Registros Calificados y Alertas")
-        print("3. Crear Autoevaluación (Próximamente)")
+        print("3. Crear Autoevaluación")
         print("4. Salir")
         
         opcion = input("\nSeleccione una opción: ").strip()
 
         if opcion == '1':
-            # Buscamos los programas del centro para pasárselos a la función
             try:
                 cursor.execute("SELECT idPrograma, nombrePrograma FROM programas WHERE idCentro_FK = %s", (usuario['id_centro'],))
                 programas = cursor.fetchall()
                 if not programas:
-                    print(C.RED + "No hay programas en tu centro. Pide a Dirección General que los cargue." + C.RESET)
+                    print(C.RED + "No hay programas en tu centro." + C.RESET)
                     input("Presione Enter...")
                 else:
                     agregar_registro_calificado(db, usuario, programas)
             except Exception as e:
-                print(C.RED + f"Error al buscar programas: {e}" + C.RESET)
+                print(C.RED + f"Error: {e}" + C.RESET)
                 input("Presione Enter...")
 
         elif opcion == '2':
             consultar_registros(db, usuario)
             
         elif opcion == '3':
-            print(C.YELLOW + "\n[En desarrollo] Aquí irá la creación de la autoevaluación y el reparto de las 41 evidencias." + C.RESET)
-            input("Presione Enter para volver...")
+            crear_autoevaluacion(db, usuario) # <-- Llamamos a la función
             
         elif opcion == '4':
             break 
