@@ -13,8 +13,8 @@ def crear_autoevaluacion(db, usuario):
     print(C.CYAN + "\n=== CREAR AUTOEVALUACIÓN ===\n" + C.RESET)
     cursor = db.cursor(dictionary=True)
     
-    # 1. Listar los Registros Calificados del centro del usuario
     try:
+        # 1. Listar Registros Calificados
         sql = """
             SELECT r.idRegistro, r.codigoRegistro, r.fechaInicio, p.nombrePrograma
             FROM registro_calificado r
@@ -25,29 +25,28 @@ def crear_autoevaluacion(db, usuario):
         registros = cursor.fetchall()
         
         if not registros:
-            print(C.RED + "No hay Registros Calificados en tu centro. Crea uno primero." + C.RESET)
+            print(C.RED + "No hay Registros Calificados en tu centro." + C.RESET)
             input("Presione Enter para volver...")
             return
 
         print("Registros Calificados disponibles:")
         for r in registros:
-            print(f"[{r['idRegistro']}] {r['codigoRegistro']} - {r['nombrePrograma']} (Inicio: {r['fechaInicio']})")
+            print(f"[{r['idRegistro']}] {r['codigoRegistro']} - {r['nombrePrograma']}")
             
         id_rc = int(input("\nSeleccione el ID del Registro Calificado: "))
         
-        # 2. Verificar cuántas autoevaluaciones existen ya para ese RC
+        # 2. Contar autoevaluaciones existentes
         cursor.execute("SELECT COUNT(*) as cant FROM autoevaluacion WHERE idRegistro_FK = %s", (id_rc,))
         cant_auto = cursor.fetchone()['cant']
         
         if cant_auto >= 2:
-            print(C.RED + "\nEste Registro Calificado ya tiene las 2 autoevaluaciones permitidas." + C.RESET)
+            print(C.RED + "\nEste RC ya tiene 2 autoevaluaciones." + C.RESET)
             input("Presione Enter para volver...")
             return
             
-        numero_auto = cant_auto + 1 # Será 1 o 2
+        numero_auto = cant_auto + 1
         
-        # 3. Calcular la fecha programada (30 o 60 meses)
-        # Buscamos la fecha de inicio de ese RC
+        # 3. Calcular fecha programada
         rc_seleccionado = next((r for r in registros if r['idRegistro'] == id_rc), None)
         f_inicio = rc_seleccionado['fechaInicio']
         if hasattr(f_inicio, 'date'): f_inicio = f_inicio.date()
@@ -55,21 +54,20 @@ def crear_autoevaluacion(db, usuario):
         meses = 30 if numero_auto == 1 else 60
         f_programada = f_inicio + relativedelta(months=meses)
         
-        nombre_auto = f"Autoevaluación {numero_auto} - {rc_seleccionado['codigoRegistro']}"
+        # 4. Insertar usando CODIGO REGISTRO (que sí existe en tu tabla)
+        codigo_auto = f"AUTO-{numero_auto}-{rc_seleccionado['codigoRegistro']}"
         
-        print(C.YELLOW + f"\nCreando {nombre_auto}")
-        print(f"Fecha programada (Inicio + {meses} meses): {f_programada}" + C.RESET)
+        print(C.YELLOW + f"\nCreando autoevaluación: {codigo_auto}")
+        print(f"Fecha programada (+{meses} meses): {f_programada}" + C.RESET)
         
-        # 4. Insertar la Autoevaluación
         sql_insert = """
-            INSERT INTO autoevaluacion (nombreAutoevaluacion, idRegistro_FK, fechaAutoevaluacion, fecha_programada, estado_autoevaluacion) 
-            VALUES (%s, %s, %s, %s, 'en_curso')
+            INSERT INTO autoevaluacion (codigoRegistro, idRegistro_FK, fechaAutoevaluacion, estado_autoevaluacion, fecha_programada) 
+            VALUES (%s, %s, %s, 'en_curso', %s)
         """
-        cursor.execute(sql_insert, (nombre_auto, id_rc, date.today(), f_programada))
-        id_auto = cursor.lastrowid # Obtenemos el ID de la autoevaluación recién creada
+        cursor.execute(sql_insert, (codigo_auto, id_rc, date.today(), f_programada))
+        id_auto = cursor.lastrowid
         
-        # 5. MAGIA: Copiar la plantilla de evidencia_rol a autoevaluacion_evidencia_rol
-        # (Asumiendo que ya tienes la tabla evidencia_rol con los 164 registros)
+        # 5. Copiar plantilla
         try:
             sql_copia = """
                 INSERT INTO autoevaluacion_evidencia_rol (id_autoFK, id_evidenciaFK, id_rolFK, evaluadores)
@@ -77,15 +75,15 @@ def crear_autoevaluacion(db, usuario):
                 FROM evidencia_rol
             """
             cursor.execute(sql_copia, (id_auto,))
-            print(C.GREEN + "\n¡Plantilla de roles de evidencias copiada exitosamente!" + C.RESET)
+            print(C.GREEN + "\n¡Plantilla copiada exitosamente!" + C.RESET)
         except Exception as e:
-            print(C.YELLOW + f"\nAviso: No se pudo copiar la plantilla de evidencia_rol. Detalle: {e}" + C.RESET)
+            print(C.YELLOW + f"\nAviso: {e}" + C.RESET)
             
         db.commit()
-        print(C.GREEN + f"\n¡{nombre_auto} creada exitosamente! Ahora puedes subir documentos." + C.RESET)
+        print(C.GREEN + f"\n¡Autoevaluación {codigo_auto} creada!" + C.RESET)
         
     except Exception as e:
         db.rollback()
-        print(C.RED + f"\nError al crear la autoevaluación: {e}" + C.RESET)
+        print(C.RED + f"\nError: {e}" + C.RESET)
         
     input("\nPresione Enter para volver...")
