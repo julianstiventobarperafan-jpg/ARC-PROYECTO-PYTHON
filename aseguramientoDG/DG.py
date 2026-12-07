@@ -20,7 +20,8 @@ def menu_direccion_general(db, usuario):
         print(" 2 - Alertas nacionales de renovación")
         print(" 3 - Crear formato Excel para subir programas")
         print(" 4 - Cargar programas desde Excel")
-        print(" 5 - Salir")
+        print(" 5 - Crear programa de formación manualmente") # <-- NUEVA OPCIÓN
+        print(" 6 - Salir") # <-- Se corre el número de salida
         
         opcion = input("\nElige una opción: ").strip()
 
@@ -33,6 +34,8 @@ def menu_direccion_general(db, usuario):
         elif opcion == '4':
             cargar_programas_excel(db, usuario)
         elif opcion == '5':
+            crear_programa_manual(db) # <-- LLAMADO A LA NUEVA FUNCIÓN
+        elif opcion == '6':
             break
         else:
             print(C.RED + "Opción inválida." + C.RESET)
@@ -44,7 +47,6 @@ def listar_programas_nacional(db):
     cursor = db.cursor(dictionary=True)
     
     try:
-        # Hacemos un JOIN para traer el nombre del centro y del programa
         sql = """
             SELECT p.idPrograma, p.nombrePrograma, c.nombreCentro, r.nombreRegional
             FROM programas p
@@ -70,7 +72,6 @@ def alertas_nacionales(db):
     cursor = db.cursor(dictionary=True)
     
     try:
-        # Lógica de alerta basada en tu guía (fecha fin - 367 días)
         sql = """
             SELECT p.nombrePrograma, c.nombreCentro, r.fechaFin, r.codigoRegistro
             FROM registro_calificado r
@@ -100,15 +101,12 @@ def crear_plantilla_excel():
     print(C.CYAN + "\n=== CREANDO PLANTILLA EXCEL ===\n" + C.RESET)
     
     try:
-        # Creamos un libro de Excel
         wb = openpyxl.Workbook()
         ws = wb.active
         ws.title = "Programas"
         
-        # Encabezados
         ws.append(["Codigo Programa", "Nombre Programa", "Nivel Formacion", "ID Centro"])
         
-        # Guardamos el archivo
         archivo = "plantilla_programas.xlsx"
         wb.save(archivo)
         
@@ -137,12 +135,10 @@ def cargar_programas_excel(db, usuario):
         cursor = db.cursor()
         contador = 0
         
-        # Leemos fila por fila (saltando la primera fila de encabezados)
         for row in ws.iter_rows(min_row=2, values_only=True):
             codigo, nombre, nivel, id_centro = row
             
             if codigo and nombre and id_centro:
-                # Insertamos en la tabla programas
                 sql = """
                     INSERT INTO programas (codigo_programa, nombre_programa, nivel_formacion_programa, idCentro_FK) 
                     VALUES (%s, %s, %s, %s)
@@ -156,5 +152,50 @@ def cargar_programas_excel(db, usuario):
     except Exception as e:
         db.rollback()
         print(C.RED + f"Error al cargar Excel: {e}" + C.RESET)
+        
+    input("\nPresione Enter para volver...")
+
+# --- NUEVA FUNCIÓN ---
+def crear_programa_manual(db):
+    limpiar()
+    print(C.CYAN + "\n=== CREAR PROGRAMA DE FORMACIÓN MANUAL ===\n" + C.RESET)
+    cursor = db.cursor(dictionary=True)
+    
+    try:
+        # 1. Mostrar centros disponibles
+        cursor.execute("SELECT idCentro, nombreCentro FROM centros")
+        centros = cursor.fetchall()
+        
+        if not centros:
+            print(C.RED + "No hay centros registrados en el sistema." + C.RESET)
+            input("Presione Enter para volver...")
+            return
+            
+        print("Centros disponibles:")
+        for c in centros:
+            print(f"[{c['idCentro']}] {c['nombreCentro']}")
+            
+        id_centro = int(input("\nSeleccione el ID del Centro: "))
+        
+        # 2. Pedir datos del programa
+        print(C.YELLOW + "\n--- Ingrese los datos del programa ---" + C.RESET)
+        codigo = input("Código del programa: ")
+        nombre = input("Nombre del programa: ")
+        nivel = input("Nivel de formación (Ej: Tecnólogo): ")
+        
+        # 3. Insertar en la tabla programas
+        # Asegúrate de que los nombres de las columnas coincidan con tu tabla
+        sql = """
+            INSERT INTO programas (codigo_programa, nombre_programa, nivel_formacion_programa, idCentro_FK)
+            VALUES (%s, %s, %s, %s)
+        """
+        cursor.execute(sql, (codigo, nombre, nivel, id_centro))
+        db.commit()
+        
+        print(C.GREEN + "\n¡Programa creado exitosamente!" + C.RESET)
+        
+    except Exception as e:
+        db.rollback()
+        print(C.RED + f"\nError al crear el programa: {e}" + C.RESET)
         
     input("\nPresione Enter para volver...")
