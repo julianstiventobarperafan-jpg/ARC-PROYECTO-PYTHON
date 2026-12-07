@@ -3,6 +3,8 @@ from datetime import date
 from calidad.registros import agregar_registro_calificado, consultar_registros
 from calidad.autoevaluaciones import crear_autoevaluacion
 from calidad.evidencias import menu_subir_evidencias
+from calidad.asignaciones import menu_asignar_evidencias
+from calidad.reportes import ver_resultados_finales
 
 class C:
     CYAN = '\033[96m'
@@ -32,9 +34,9 @@ def menu_calidad(db, usuario):
         print(" 1 - Agregar Registro Calificado (automático)")
         print(" 2 - Consultar Registro Calificado")
         print(" 3 - Autoevaluaciones (crear, ver, fechas)")
-        print(" 4 - Subir evidencias documentales (Próximamente)")
+        print(" 4 - Subir evidencias documentales")
         print(" 5 - Ver evidencias documentales (Próximamente)")
-        print(" 6 - Asignar evidencia a un usuario (Próximamente)")
+        print(" 6 - Asignar evidencia a un rol ")
         print(" 7 - Gestionar asignaciones (Próximamente)")
         print(" 8 - Alertas de renovación")
         print(" 9 - Panel del evaluador (Próximamente)")
@@ -70,8 +72,7 @@ def menu_calidad(db, usuario):
             input("Presione Enter para volver...")
             
         elif opcion == '6':
-            print(C.YELLOW + "\n[En construcción] Aquí asignaremos evidencias a los usuarios." + C.RESET)
-            input("Presione Enter para volver...")
+            menu_asignar_evidencias(db, usuario)
             
         elif opcion == '7':
             print(C.YELLOW + "\n[En construcción] Aquí gestionaremos las asignaciones." + C.RESET)

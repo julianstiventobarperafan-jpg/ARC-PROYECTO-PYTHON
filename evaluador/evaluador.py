@@ -36,9 +36,8 @@ def ver_mis_asignaciones(db, usuario):
     print(C.CYAN + "\n=== MIS EVIDENCIAS ASIGNADAS ===\n" + C.RESET)
     cursor = db.cursor(dictionary=True)
     
-    # Buscamos las asignaciones de este usuario que estén pendientes
     sql = """
-        SELECT a.id_asignacion, i.descripcion_item, ed.nombreDocumental, a.estado
+        SELECT a.id_asignacion, i.descripcion_item, ed.nombreDocumental, a.estado, a.nota, a.observacion
         FROM asignacion_evaluacion a
         JOIN item i ON a.id_evidencia_docFK = i.id_item
         LEFT JOIN evidencias_documentales ed ON i.id_item = ed.idEvidencia_FK
@@ -51,9 +50,12 @@ def ver_mis_asignaciones(db, usuario):
         print(C.YELLOW + "No tienes evidencias asignadas actualmente." + C.RESET)
     else:
         for a in asignaciones:
+            estado_color = C.GREEN if a['estado'] == 'calificada' else C.YELLOW
             print(f"[{a['id_asignacion']}] Ítem: {a['descripcion_item'][:50]}...")
             print(f"     Documento: {a['nombreDocumental'] if a['nombreDocumental'] else 'Sin documento'}")
-            print(f"     Estado: {a['estado']}")
+            print(f"     Estado: {estado_color}{a['estado']}{C.RESET}")
+            if a['nota'] is not None:
+                print(f"     Nota: {a['nota']} | Obs: {a['observacion']}")
             print("-" * 40)
             
     input("\nPresione Enter para volver...")
@@ -63,7 +65,6 @@ def calificar_evidencia(db, usuario):
     print(C.CYAN + "\n=== CALIFICAR EVIDENCIA ===\n" + C.RESET)
     cursor = db.cursor(dictionary=True)
     
-    # Buscamos las asignaciones pendientes de este usuario
     sql = """
         SELECT a.id_asignacion, i.descripcion_item, ed.nombreDocumental
         FROM asignacion_evaluacion a
@@ -85,9 +86,8 @@ def calificar_evidencia(db, usuario):
         
     try:
         id_asig = int(input("\nSeleccione el ID de la asignación a calificar: "))
-        
-        # Verificamos que sea una asignación válida
         asignacion = next((p for p in pendientes if p['id_asignacion'] == id_asig), None)
+        
         if not asignacion:
             print(C.RED + "ID no válido." + C.RESET)
             input("Presione Enter...")
@@ -108,7 +108,6 @@ def calificar_evidencia(db, usuario):
             
         observacion = input("Ingrese una observación (opcional): ")
         
-        # Guardamos la calificación
         sql_update = """
             UPDATE asignacion_evaluacion 
             SET estado = 'calificada', nota = %s, observacion = %s 

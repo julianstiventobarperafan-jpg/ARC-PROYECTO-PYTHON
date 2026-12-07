@@ -18,9 +18,14 @@ def menu_subir_evidencias(db, usuario):
         print(C.CYAN + "\n=== SUBIR EVIDENCIAS DOCUMENTALES ===\n" + C.RESET)
         cursor = db.cursor(dictionary=True)
         
-        # 1. Buscamos las autoevaluaciones (Asumiendo que el ID es idAutoevaluacion)
         try:
-            cursor.execute("SELECT idAutoevaluacion as id, nombreAutoevaluacion as nombre FROM autoevaluacion")
+            # Mostramos el ID, el código de registro y la fecha
+            sql = """
+                SELECT idAutoevaluacion, codigoRegistro, fechaAutoevaluacion 
+                FROM autoevaluacion 
+                WHERE estado_autoevaluacion = 'en_curso'
+            """
+            cursor.execute(sql)
             autos = cursor.fetchall()
             
             if not autos:
@@ -30,7 +35,7 @@ def menu_subir_evidencias(db, usuario):
 
             print("Seleccione una Autoevaluación:")
             for a in autos:
-                print(f"[{a['id']}] {a['nombre']}")
+                print(f"[{a['idAutoevaluacion']}] Código: {a['codigoRegistro']} | Fecha: {a['fechaAutoevaluacion']}")
                 
             id_auto = input("\nID de la autoevaluación (0 para volver): ").strip()
             if id_auto == '0': break
@@ -67,7 +72,7 @@ def menu_items(db, usuario, id_auto, id_cond):
         cursor = db.cursor(dictionary=True)
         
         # 3. Listamos los ítems de la condición (usando tu tabla 'items')
-        cursor.execute("SELECT id_item, descripcion_item FROM items WHERE id_condicionFK = %s", (id_cond,))
+        cursor.execute("SELECT id_item, descripcion_item FROM item WHERE id_condicionFK = %s", (id_cond,))
         items = cursor.fetchall()
 
         if not items:
