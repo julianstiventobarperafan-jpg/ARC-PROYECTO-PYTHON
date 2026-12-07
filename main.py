@@ -2,6 +2,7 @@ import os
 from config import conexion
 from usuarios.acciones import registrar_usuario, iniciar_sesion, C
 from calidad.calidad import menu_calidad
+from evaluador.evaluador import menu_evaluador # <-- IMPORTANTE: Nueva importación
 
 def limpiar():
     os.system('cls' if os.name == 'nt' else 'clear')
@@ -32,12 +33,18 @@ def main():
         elif opcion == '2':
             usuario = iniciar_sesion(database)
             if usuario:
-                # --- AQUÍ ESTÁ EL CAMBIO: AHORA ES EL ROL 2 ---
-                if int(usuario['id_rol']) == 2: 
+                rol_id = int(usuario['id_rol'])
+                
+                if rol_id == 1: 
+                    print(C.YELLOW + "\n--> Cargando menú de Administrador..." + C.RESET)
+                    input("Presiona Enter...")
+                    
+                elif rol_id == 2: 
                     menu_calidad(database, usuario)
-                else:
-                    print(C.YELLOW + f"\n--> Cargando menú de {usuario['nombreRol']}..." + C.RESET)
-                    input("Presiona Enter para volver...")
+                    
+                else: 
+                    # Roles 3 en adelante (Instructor, Aprendiz, Egresado, etc.)
+                    menu_evaluador(database, usuario) # <-- LLAMADA AL MENÚ
             else:
                 input("\nPresiona Enter para reintentar...")
                 
