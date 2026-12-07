@@ -5,6 +5,7 @@ from calidad.autoevaluaciones import crear_autoevaluacion
 from calidad.evidencias import menu_subir_evidencias
 from calidad.asignaciones import menu_asignar_evidencias
 from calidad.reportes import ver_resultados_finales
+from calidad.ver_evidencias import ver_evidencias_documentales
 
 class C:
     CYAN = '\033[96m'
@@ -31,7 +32,7 @@ def menu_calidad(db, usuario):
         print("\n" + C.BOLD + "===== MENÚ ASEGURAMIENTO DE LA CALIDAD =====" + C.RESET)
         
         # Opciones del menú
-        print(" 1 - Agregar Registro Calificado (automático)")
+        print(" 1 - Agregar Registro Calificado ")
         print(" 2 - Consultar Registro Calificado")
         print(" 3 - Autoevaluaciones (crear, ver, fechas)")
         print(" 4 - Subir evidencias documentales")
@@ -39,8 +40,7 @@ def menu_calidad(db, usuario):
         print(" 6 - Asignar evidencia a un rol ")
         print(" 7 - Gestionar asignaciones (Próximamente)")
         print(" 8 - Alertas de renovación")
-        print(" 9 - Panel del evaluador (Próximamente)")
-        print(" 10 - Salir")
+        print(" 9 - Salir")
         
         opcion = input("\nElige una opción: ").strip()
 
@@ -81,11 +81,8 @@ def menu_calidad(db, usuario):
         elif opcion == '8':
             consultar_registros(db, usuario) # Reutilizamos la misma función que muestra alertas
             
-        elif opcion == '9':
-            print(C.YELLOW + "\n[En construcción] Aquí el evaluador calificará." + C.RESET)
-            input("Presione Enter para volver...")
             
-        elif opcion == '10':
+        elif opcion == '9':
             print(C.GREEN + "\nCerrando sesión..." + C.RESET)
             break 
         else:
